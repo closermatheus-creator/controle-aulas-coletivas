@@ -2256,6 +2256,7 @@ function abrirModalHorario(horarioId) {
                                     <a href="https://wa.me/55${String(exp.telefone).replace(/\D/g,'')}" target="_blank" class="btn-whatsapp-speed"><i data-lucide="message-circle" class="ic-sm"></i> WA</a>
                                     <button onclick="marcarPresencaExp(${exp.id},'compareceu',${horarioId})" style="background:#16A34A;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;"><i data-lucide="check" class="ic-sm"></i> Veio</button>
                                     <button onclick="marcarPresencaExp(${exp.id},'nao_compareceu',${horarioId})" style="background:#ED1C35;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;"><i data-lucide="x" class="ic-sm"></i> Faltou</button>
+                                    <button onclick="marcarPresencaExp(${exp.id},'desmarcou',${horarioId})" title="Ligou e desmarcou ou vai marcar depois. Não conta como falta." style="background:#F59E0B;color:white;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;"><i data-lucide="calendar-x" class="ic-sm"></i> Desmarcou</button>
                                 </div>
                             </div>
                         `;
@@ -2422,6 +2423,7 @@ function renderPainelExperimentaisHoje() {
                 <div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;">
                     <button onclick="marcarPresencaExpPainel(${exp.id},'compareceu')" style="background:#16A34A;color:white;border:none;padding:5px 9px;border-radius:6px;font-size:0.7rem;cursor:pointer;"><i data-lucide="check" class="ic-sm"></i> Veio</button>
                     <button onclick="marcarPresencaExpPainel(${exp.id},'nao_compareceu')" style="background:#ED1C35;color:white;border:none;padding:5px 9px;border-radius:6px;font-size:0.7rem;cursor:pointer;"><i data-lucide="x" class="ic-sm"></i> Faltou</button>
+                    <button onclick="marcarPresencaExpPainel(${exp.id},'desmarcou')" title="Ligou e desmarcou ou vai marcar depois. Não conta como falta." style="background:#F59E0B;color:white;border:none;padding:5px 9px;border-radius:6px;font-size:0.7rem;cursor:pointer;"><i data-lucide="calendar-x" class="ic-sm"></i> Desmarcou</button>
                     <button onclick="abrirEdicaoExperimental(${exp.id})" style="background:#E0F4FC;color:#006FA6;border:none;padding:5px 9px;border-radius:6px;font-size:0.7rem;cursor:pointer;"><i data-lucide="pencil" class="ic-sm"></i> Editar</button>
                     <a href="https://wa.me/55${String(exp.telefone).replace(/\D/g,'')}" target="_blank" style="background:#25d366;color:white;padding:5px 9px;border-radius:6px;font-size:0.7rem;text-decoration:none;"><i data-lucide="message-circle" class="ic-sm"></i> WA</a>
                 </div>
@@ -2433,6 +2435,17 @@ function renderPainelExperimentaisHoje() {
 function marcarPresencaExpPainel(id, st) {
     const exp = experimentais.find(e => e.id === id);
     if (!exp) return;
+    // Desmarcou (ligou e desmarcou, quer remarcar ou vai marcar depois): vai para o histórico, não conta como falta e
+    // não recebe mensagem automática da IA.
+    if (st === 'desmarcou') {
+        salvarHistoricoExperimental({ nome: exp.nome, telefone: exp.telefone, data: exp.dataAgendada || formatarDataISO(), horario_id: exp.horario_id, resultado: 'desmarcou', matriculado: false });
+        excluirExperimental(exp.id);
+        experimentais = experimentais.filter(e => e.id !== exp.id);
+        renderizarTudo();
+        renderPainelExperimentaisHoje();
+        
+        return;
+    }
     if (st === 'nao_compareceu' && exp.status !== 'nao_compareceu') {
         historicoFaltasExperimentais[exp.telefone] = (historicoFaltasExperimentais[exp.telefone] || 0) + 1;
         salvarHistoricoExperimental({
@@ -2471,6 +2484,17 @@ function marcarPresencaExpPainel(id, st) {
 function marcarPresencaExp(id, st, hId) {
     const exp = experimentais.find(e => e.id === id);
     if (!exp) return;
+    // Desmarcou (ligou e desmarcou, quer remarcar ou vai marcar depois): vai para o histórico, não conta como falta e
+    // não recebe mensagem automática da IA.
+    if (st === 'desmarcou') {
+        salvarHistoricoExperimental({ nome: exp.nome, telefone: exp.telefone, data: exp.dataAgendada || formatarDataISO(), horario_id: exp.horario_id, resultado: 'desmarcou', matriculado: false });
+        excluirExperimental(exp.id);
+        experimentais = experimentais.filter(e => e.id !== exp.id);
+        renderizarTudo();
+        renderPainelExperimentaisHoje();
+        abrirModalHorario(hId);
+        return;
+    }
     if (st === 'nao_compareceu' && exp.status !== 'nao_compareceu') {
         historicoFaltasExperimentais[exp.telefone] = (historicoFaltasExperimentais[exp.telefone] || 0) + 1;
         salvarHistoricoExperimental({
@@ -3073,6 +3097,7 @@ function abrirHistoricoExperimentais() {
                 <button class="filter-chip active" onclick="filtrarStatusHistoricoExp('todos', this)" style="padding:6px 14px;border-radius:8px;border:none;cursor:pointer;background:#006FA6;color:white;"><i data-lucide="clipboard-list" class="ic-sm"></i> Todos</button>
                 <button class="filter-chip" onclick="filtrarStatusHistoricoExp('compareceu', this)" style="padding:6px 14px;border-radius:8px;border:none;cursor:pointer;background:#F7FAFC;"><i data-lucide="check" class="ic-sm"></i> Compareceram</button>
                 <button class="filter-chip" onclick="filtrarStatusHistoricoExp('nao_compareceu', this)" style="padding:6px 14px;border-radius:8px;border:none;cursor:pointer;background:#F7FAFC;"><i data-lucide="x" class="ic-sm"></i> Faltaram</button>
+                <button class="filter-chip" onclick="filtrarStatusHistoricoExp('desmarcou', this)" style="padding:6px 14px;border-radius:8px;border:none;cursor:pointer;background:#F7FAFC;"><i data-lucide="calendar-x" class="ic-sm"></i> Desmarcaram</button>
                 <button class="filter-chip" onclick="filtrarStatusHistoricoExp('matriculados', this)" style="padding:6px 14px;border-radius:8px;border:none;cursor:pointer;background:#F7FAFC;"><i data-lucide="clipboard-list" class="ic-sm"></i> Efetivaram Matrícula</button>
             </div>
         </div>
@@ -3190,6 +3215,8 @@ async function renderHistoricoExperimentais() {
         todos = todos.filter(item => item.resultado === 'compareceu');
     } else if (filtroStatusHistoricoExp === 'nao_compareceu') {
         todos = todos.filter(item => item.resultado === 'nao_compareceu');
+    } else if (filtroStatusHistoricoExp === 'desmarcou') {
+        todos = todos.filter(item => item.resultado === 'desmarcou');
     } else if (filtroStatusHistoricoExp === 'matriculados') {
         todos = todos.filter(item => item.matriculado === true);
     }
@@ -3200,6 +3227,7 @@ async function renderHistoricoExperimentais() {
     const total = todos.length;
     const compareceram = todos.filter(t => t.resultado === 'compareceu').length;
     const faltaram = todos.filter(t => t.resultado === 'nao_compareceu').length;
+    const desmarcaram = todos.filter(t => t.resultado === 'desmarcou').length;
     const matriculados = todos.filter(t => t.matriculado === true).length;
     const taxaConversao = total > 0 ? Math.round((matriculados / total) * 100) : 0;
     const resumo = document.getElementById('historicoResumo');
@@ -3208,6 +3236,7 @@ async function renderHistoricoExperimentais() {
             <span><i data-lucide="bar-chart-3" class="ic-sm"></i> Total: <strong>${total}</strong></span>
             <span><i data-lucide="check" class="ic-sm"></i> Compareceram: <strong style="color:#15803D;">${compareceram}</strong></span>
             <span><i data-lucide="x" class="ic-sm"></i> Faltaram: <strong style="color:#ED1C35;">${faltaram}</strong></span>
+            <span><i data-lucide="calendar-x" class="ic-sm"></i> Desmarcaram: <strong style="color:#B45309;">${desmarcaram}</strong></span>
             <span><i data-lucide="clipboard-list" class="ic-sm"></i> Matriculados: <strong style="color:#006FA6;">${matriculados}</strong></span>
             <span><i data-lucide="target" class="ic-sm"></i> Taxa de Conversão: <strong style="color:#006FA6;">${taxaConversao}%</strong></span>
         `;
@@ -3223,6 +3252,8 @@ async function renderHistoricoExperimentais() {
             statusHtml = '<span style="background:#DCFCE7;color:#15803D;padding:4px 10px;border-radius:8px;font-size:0.75rem;"><i data-lucide="check" class="ic-sm"></i> Compareceu</span>';
         } else if (resultado === 'nao_compareceu') {
             statusHtml = '<span style="background:#FDE2E4;color:#ED1C35;padding:4px 10px;border-radius:8px;font-size:0.75rem;"><i data-lucide="x" class="ic-sm"></i> Faltou</span>';
+        } else if (resultado === 'desmarcou') {
+            statusHtml = '<span style="background:#FEF3C7;color:#B45309;padding:4px 10px;border-radius:8px;font-size:0.75rem;"><i data-lucide="calendar-x" class="ic-sm"></i> Desmarcou</span>';
         } else {
             statusHtml = '<span style="background:#FEF3C7;color:#006FA6;padding:4px 10px;border-radius:8px;font-size:0.75rem;"><i data-lucide="calendar" class="ic-sm"></i> Agendado</span>';
         }
@@ -3243,6 +3274,7 @@ async function renderHistoricoExperimentais() {
                 <td style="padding:12px;display:flex;gap:4px;flex-wrap:wrap;">
                     <button onclick="editarStatusExperimental('${id}', 'compareceu', '${origem}')" style="background:#16A34A;color:white;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.7rem;"><i data-lucide="check" class="ic-sm"></i></button>
                     <button onclick="editarStatusExperimental('${id}', 'nao_compareceu', '${origem}')" style="background:#ED1C35;color:white;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.7rem;"><i data-lucide="x" class="ic-sm"></i></button>
+                    <button onclick="editarStatusExperimental('${id}', 'desmarcou', '${origem}')" title="Desmarcou" style="background:#F59E0B;color:white;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.7rem;"><i data-lucide="calendar-x" class="ic-sm"></i></button>
                     <button onclick="editarMatriculaExperimental('${id}', '${origem}')" style="background:#006FA6;color:white;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.7rem;"><i data-lucide="clipboard-list" class="ic-sm"></i></button>
                     <button onclick="excluirExperimentalHistorico('${id}', '${origem}')" style="background:#FDE2E4;color:#ED1C35;border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.7rem;" title="Excluir"><i data-lucide="trash-2" class="ic-sm"></i></button>
                     ${telefone ? `<a href="https://wa.me/55${String(telefone).replace(/\D/g,'')}" target="_blank" style="background:#25d366;color:white;padding:4px 10px;border-radius:6px;text-decoration:none;font-size:0.7rem;"><i data-lucide="message-circle" class="ic-sm"></i></a>` : ''}
@@ -3264,13 +3296,13 @@ async function editarStatusExperimental(id, novoStatus, origem) {
                 .update({ resultado: novoStatus })
                 .eq('id', id);
             if (error) throw error;
-            mostrarToast(`<i data-lucide="check" class="ic-sm"></i> Status alterado para ${novoStatus === 'compareceu' ? 'Compareceu' : 'Faltou'}!`);
+            mostrarToast(`<i data-lucide="check" class="ic-sm"></i> Status alterado para ${novoStatus === 'compareceu' ? 'Compareceu' : novoStatus === 'desmarcou' ? 'Desmarcou' : 'Faltou'}!`);
         } else if (origem === 'experimental') {
             const exp = experimentais.find(e => e.id == id);
             if (exp) {
                 exp.status = novoStatus;
                 await salvarExperimental(exp);
-                mostrarToast(`<i data-lucide="check" class="ic-sm"></i> Status alterado para ${novoStatus === 'compareceu' ? 'Compareceu' : 'Faltou'}!`);
+                mostrarToast(`<i data-lucide="check" class="ic-sm"></i> Status alterado para ${novoStatus === 'compareceu' ? 'Compareceu' : novoStatus === 'desmarcou' ? 'Desmarcou' : 'Faltou'}!`);
             } else {
                 mostrarToast('<i data-lucide="x" class="ic-sm"></i> Experimental não encontrado!', 'erro');
                 return;
